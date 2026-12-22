@@ -171,6 +171,7 @@
         };
         row.append(pre, b);
         box.append(el("div", x.label, "meta"), row);
+        if (x.note) box.append(el("div", x.note, "ex-note"));
         d.append(box);
       }
     }

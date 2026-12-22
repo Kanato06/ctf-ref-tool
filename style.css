@@ -43,6 +43,7 @@ aside,#list{border-right:1px solid var(--line)}
 .meta{color:var(--sub);font-size:13px}
 .acts{display:flex;gap:8px;margin:10px 0}
 .caution{color:var(--warn)}
+.ex-note{font-size:12px;color:var(--warn);margin:2px 0 4px;padding-left:4px}
 .ref-link{color:var(--accent);text-decoration:underline;cursor:pointer}
 .ex{margin:8px 0 12px}
 .cmd{display:flex;gap:8px;align-items:flex-start}
