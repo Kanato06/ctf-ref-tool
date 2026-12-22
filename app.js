@@ -109,10 +109,26 @@
     });
     acts.append(mark(fav, "fav", "★ お気に入り", "☆ お気に入り"), mark(done, "done", "✓ 学習済み", "学習済みにする"));
     d.append(el("h2", e.title), el("div", `${e.titleEn} ・ ${e.genre} / ${e.category}`, "meta"), acts, el("p", e.summary));
+    const linkify = (text) => {
+      const parts = text.split(/\[\[([^\]]+)\]\]/g);
+      if (parts.length === 1) return document.createTextNode(text);
+      const span = el("span");
+      for (let i = 0; i < parts.length; i++) {
+        if (i % 2 === 0) { if (parts[i]) span.append(parts[i]); }
+        else {
+          const [id, label] = parts[i].includes("|") ? parts[i].split("|", 2) : [parts[i], parts[i]];
+          const a = el("a", label, "ref-link");
+          a.href = "#";
+          a.onclick = (ev) => { ev.preventDefault(); select(id); };
+          span.append(a);
+        }
+      }
+      return span;
+    };
     const section = (title, items, tag, cls) => {
       if (!items?.length) return;
       const l = el(tag, null, cls);
-      l.append(...items.map((t) => el("li", t)));
+      l.append(...items.map((t) => { const li = el("li"); li.append(linkify(t)); return li; }));
       d.append(el("h3", title), l);
     };
     if (e.prerequisites) d.append(el("h3", "使う場面・前提"), el("p", e.prerequisites));
@@ -151,6 +167,7 @@
       i.autocomplete = "off";
       i.spellcheck = false;
       i.dataset.key = v.key;
+      if (v.placeholder) i.placeholder = v.placeholder;
       i.oninput = () => { vars[v.key] = v.key === "PORT" ? i.value.replace(/\s/g, "") : i.value.trim(); save("vars", vars); refill(); };
       const saved = load("vars", {});
       if (saved[v.key]) { i.value = saved[v.key]; vars[v.key] = saved[v.key]; }
