@@ -5,12 +5,12 @@ window.CTF_CONFIG = {
   genres: ["Web", "Pentest", "Forensics", "Misc", "Reversing"],
   // コマンド例の中では {{IP}} のように書く
   vars: [
-    { key: "IP", label: "対象IP" },
-    { key: "PORT", label: "ポート（複数可: 22,80,443）" },
-    { key: "URL", label: "URL" },
-    { key: "FILE", label: "ファイル名" },
-    { key: "WORDLIST", label: "単語リスト" },
-    { key: "LHOST", label: "自分のIP" }
+    { key: "IP", label: "対象IP", placeholder: "10.10.10.1" },
+    { key: "PORT", label: "ポート（複数可: 22,80,443）", placeholder: "22,80,443" },
+    { key: "URL", label: "URL", placeholder: "http://10.10.10.1" },
+    { key: "FILE", label: "ファイル名", placeholder: "target.bin" },
+    { key: "WORDLIST", label: "単語リスト", placeholder: "/usr/share/wordlists/rockyou.txt" },
+    { key: "LHOST", label: "自分のIP", placeholder: "10.10.14.1" }
   ]
 };
 window.CTF_DATA = [];
