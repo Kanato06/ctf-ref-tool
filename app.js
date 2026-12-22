@@ -204,25 +204,40 @@
       else remove("vars");
     };
     for (const v of cfg.vars) {
+      const field = el("div", null, "var-field");
       const l = el("label", `${v.label} <${v.key}>`), i = el("input");
+      const row = el("div", null, "var-row");
+      i.id = `var-${v.key}`;
+      l.htmlFor = i.id;
       i.autocomplete = "off";
       i.spellcheck = false;
       i.dataset.key = v.key;
       if (v.placeholder) i.placeholder = v.placeholder;
       i.oninput = () => { vars[v.key] = ["PORT", "PORTS"].includes(v.key) ? i.value.replace(/\s/g, "") : i.value.trim(); if (remember.checked) save("vars", vars); refill(); };
       if (remember.checked && typeof savedVars[v.key] === "string") { i.value = savedVars[v.key]; vars[v.key] = savedVars[v.key]; }
-      l.append(i);
-      if (v.presets) {
-        const chips = el("div", null, "presets");
-        for (const p of v.presets) {
-          const c = el("button", p.label, "preset");
-          c.type = "button";
-          c.onclick = () => { i.value = p.value; i.dispatchEvent(new Event("input")); };
-          chips.append(c);
+      row.append(i);
+      if (v.presets?.length) {
+        const presets = el("select", null, "preset-select");
+        presets.setAttribute("aria-label", `${v.key}のプリセット`);
+        const prompt = el("option", "プリセット");
+        prompt.value = "";
+        prompt.disabled = true;
+        presets.append(prompt);
+        for (const preset of v.presets) {
+          const option = el("option", preset.label);
+          option.value = preset.value;
+          presets.append(option);
         }
-        l.append(chips);
+        presets.value = "";
+        presets.onchange = () => {
+          i.value = presets.value;
+          i.dispatchEvent(new Event("input"));
+          presets.value = "";
+        };
+        row.append(presets);
       }
-      $("varInputs").append(l);
+      field.append(l, row);
+      $("varInputs").append(field);
     }
     $("varClear").onclick = () => {
       document.querySelectorAll("#varInputs input").forEach((i) => { i.value = ""; vars[i.dataset.key] = ""; });
@@ -235,7 +250,7 @@
   $("q").oninput = () => { renderList(); renderDetail(); };
   document.addEventListener("keydown", (ev) => {
     if (ev.isComposing) return;
-    if (ev.key === "/" && !ev.target.closest("input,textarea")) { ev.preventDefault(); $("q").focus(); $("q").select(); }
+    if (ev.key === "/" && !ev.target.closest("input,textarea,select")) { ev.preventDefault(); $("q").focus(); $("q").select(); }
   });
   render();
 })();

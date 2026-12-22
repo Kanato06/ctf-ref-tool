@@ -15,9 +15,12 @@ h1{font-size:16px;margin:0;white-space:nowrap}
 nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 details{margin-top:8px}
 summary{cursor:pointer;color:var(--sub);font-size:13px}
-#varInputs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:6px 0}
+#varInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin:6px 0}
 #varInputs label{font-size:12px;color:var(--sub)}
-#varInputs input{width:100%;color:var(--text)}
+.var-field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.var-row{display:flex;gap:4px}
+#varInputs input{flex:1;width:0;color:var(--text)}
+.preset-select{width:6.5rem;min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
 main{flex:1;min-height:0;display:grid;grid-template-columns:180px minmax(220px,320px) minmax(0,1fr)}
 aside,#list,#detail{overflow:auto;padding:12px}
 aside,#list{border-right:1px solid var(--line)}
@@ -41,9 +44,6 @@ aside,#list{border-right:1px solid var(--line)}
 .acts{display:flex;gap:8px;margin:10px 0}
 .caution{color:var(--warn)}
 .ref-link{color:var(--accent);text-decoration:underline;cursor:pointer}
-.presets{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.preset{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:12px;background:var(--code);cursor:pointer;white-space:nowrap}
-.preset:hover{background:var(--soft);border-color:var(--accent)}
 .ex{margin:8px 0 12px}
 .cmd{display:flex;gap:8px;align-items:flex-start}
 pre{flex:1;min-width:0;margin:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -60,4 +60,6 @@ pre{flex:1;min-width:0;margin:0;background:var(--code);border:1px solid var(--li
 @media(max-width:520px){
  body{height:auto}main{display:block}#list{max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}
  .bar{flex-wrap:wrap}#q{flex-basis:100%;order:3}
+ #varInputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .preset-select{width:5.25rem}
 }
