@@ -151,7 +151,7 @@
       i.autocomplete = "off";
       i.spellcheck = false;
       i.dataset.key = v.key;
-      i.oninput = () => { vars[v.key] = i.value.trim(); refill(); };
+      i.oninput = () => { vars[v.key] = v.key === "PORT" ? i.value.replace(/\s/g, "") : i.value.trim(); refill(); };
       l.append(i);
       $("varInputs").append(l);
     }
