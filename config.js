@@ -6,7 +6,7 @@ window.CTF_CONFIG = {
   // コマンド例の中では {{IP}} のように書く
   vars: [
     { key: "IP", label: "対象IP" },
-    { key: "PORT", label: "ポート" },
+    { key: "PORT", label: "ポート（複数可: 22,80,443）" },
     { key: "URL", label: "URL" },
     { key: "FILE", label: "ファイル名" },
     { key: "WORDLIST", label: "単語リスト" },
