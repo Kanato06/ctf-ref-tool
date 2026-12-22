@@ -8,7 +8,16 @@
     if (ids.has(e.id)) bad("idが重複");
     ids.add(e.id);
     if (!cfg.genres.includes(e.genre)) bad(`不明なジャンル ${e.genre}`);
-    for (const x of e.examples || []) for (const m of x.cmd.matchAll(/\{\{(\w+)\}\}/g)) if (!keys.has(m[1])) bad(`未定義の変数 ${m[1]}`);
+    if (!Array.isArray(e.usage) || !e.usage.length) bad("usage がない");
+    if (!Array.isArray(e.examples) || !e.examples.length) bad("examples がない");
+    for (const x of e.examples || []) {
+      if (!x.label || typeof x.cmd !== "string" || !x.cmd.trim()) { bad("不完全な操作例"); continue; }
+      for (const m of x.cmd.matchAll(/\{\{(\w+)\}\}/g)) if (!keys.has(m[1])) bad(`未定義の変数 ${m[1]}`);
+    }
+  }
+  for (const e of data) {
+    const text = JSON.stringify([e.summary, e.prerequisites, e.usage, e.cautions]);
+    for (const m of text.matchAll(/\[\[([^|\]]+)\|[^\]]+\]\]/g)) if (!ids.has(m[1])) errors.push(`${e.id}: 存在しないリンク先 ${m[1]}`);
   }
   const counts = cfg.genres.map((g) => { const n = data.filter((e) => e.genre === g).length; if (!n) errors.push(`${g}: 0件（ファイルの書式エラーの可能性）`); return `${g}: ${n}`; });
   document.getElementById("out").textContent = `${data.length}件（${counts.join(" / ")}）\n${errors.length ? errors.join("\n") : "問題なし"}`;
