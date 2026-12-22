@@ -212,6 +212,16 @@
       i.oninput = () => { vars[v.key] = ["PORT", "PORTS"].includes(v.key) ? i.value.replace(/\s/g, "") : i.value.trim(); if (remember.checked) save("vars", vars); refill(); };
       if (remember.checked && typeof savedVars[v.key] === "string") { i.value = savedVars[v.key]; vars[v.key] = savedVars[v.key]; }
       l.append(i);
+      if (v.presets) {
+        const chips = el("div", null, "presets");
+        for (const p of v.presets) {
+          const c = el("button", p.label, "preset");
+          c.type = "button";
+          c.onclick = () => { i.value = p.value; i.dispatchEvent(new Event("input")); };
+          chips.append(c);
+        }
+        l.append(chips);
+      }
       $("varInputs").append(l);
     }
     $("varClear").onclick = () => {
