@@ -1,0 +1,170 @@
+(() => {
+  "use strict";
+  const cfg = window.CTF_CONFIG, data = window.CTF_DATA;
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const n = document.createElement(tag);
+    if (text != null) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+
+  // 保存するのはお気に入り・学習済み・表示テーマだけ。検索語と変数は保存しない
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem("ctfref." + k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem("ctfref." + k, JSON.stringify(v)); } catch { toast("保存できませんでした"); } };
+  const fav = new Set(load("fav", [])), done = new Set(load("done", []));
+
+  // 全角/半角、大文字/小文字、カタカナ/ひらがなの違いを吸収する
+  const norm = (s) => s.normalize("NFKC").toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  const index = new Map(data.map((e) => [e.id, {
+    title: norm([e.title, e.titleEn, ...(e.tags || [])].join(" ")),
+    all: norm([e.genre, e.category, e.title, e.titleEn, ...(e.tags || []), e.summary, e.prerequisites || "",
+      ...(e.usage || []), ...(e.cautions || []),
+      ...(e.examples || []).flatMap((x) => [x.label, x.cmd])].join(" "))
+  }]));
+
+  const vars = {};
+  const fill = (cmd) => cmd.replace(/\{\{(\w+)\}\}/g, (_, k) => (cfg.enableTemplateVars && vars[k]) || `<${k}>`);
+  const state = { genre: "すべて", cat: null, id: null };
+
+  let timer;
+  function toast(msg) {
+    $("toast").textContent = msg;
+    $("toast").classList.add("show");
+    clearTimeout(timer);
+    timer = setTimeout(() => $("toast").classList.remove("show"), 1400);
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast("コピーしました"); return; } catch { /* 下の方法を試す */ }
+    const t = el("textarea");
+    t.value = text;
+    document.body.append(t);
+    t.select();
+    const ok = document.execCommand("copy");
+    t.remove();
+    toast(ok ? "コピーしました" : "コピーできません。手動で選択してください");
+  }
+
+  const inGenre = (e) => state.genre === "すべて" || (state.genre === "★" ? fav.has(e.id) : e.genre === state.genre);
+  function results() {
+    const words = norm($("q").value).split(/\s+/).filter(Boolean);
+    const hits = data.filter((e) => inGenre(e) && (!state.cat || e.category === state.cat) &&
+      words.every((w) => index.get(e.id).all.includes(w)));
+    const score = (e) => words.filter((w) => index.get(e.id).title.includes(w)).length;
+    return words.length ? hits.sort((a, b) => score(b) - score(a)) : hits;
+  }
+  function toggle(label, pressed, onClick) {
+    const b = el("button", label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", pressed);
+    b.onclick = onClick;
+    return b;
+  }
+
+  function renderNav() {
+    $("genres").replaceChildren(...["すべて", ...cfg.genres, "★"].map((g) =>
+      toggle(g === "★" ? "★ お気に入り" : g, state.genre === g, () => { state.genre = g; state.cat = null; render(); })));
+    const cats = [...new Set(data.filter(inGenre).map((e) => e.category))];
+    $("cats").replaceChildren(...[null, ...cats].map((c) =>
+      toggle(c || "全カテゴリ", state.cat === c, () => { state.cat = c; render(); })));
+    $("progress").replaceChildren(el("b", "学習済み"), ...cfg.genres.map((g) => {
+      const all = data.filter((e) => e.genre === g), row = el("div");
+      row.append(el("span", g), el("span", `${all.filter((e) => done.has(e.id)).length} / ${all.length}`));
+      return row;
+    }));
+  }
+  function renderList() {
+    const hits = results();
+    if (!hits.some((e) => e.id === state.id)) state.id = hits[0]?.id ?? null;
+    $("list").replaceChildren(el("div", `${hits.length}件`, "count"), ...hits.map((e) => {
+      const b = el("button", null, "item");
+      b.type = "button";
+      b.dataset.id = e.id;
+      b.setAttribute("aria-current", e.id === state.id);
+      b.append(el("b", (fav.has(e.id) ? "★ " : "") + (done.has(e.id) ? "✓ " : "") + e.title),
+        el("small", `${e.titleEn} ・ ${e.genre}`));
+      b.onclick = () => select(e.id);
+      return b;
+    }));
+    if (!hits.length) $("list").append(el("p", state.genre === "★" && !fav.size
+      ? "項目の「お気に入り」を押すと、ここに並びます。" : "見つかりません。語を減らすか、ジャンルを「すべて」にしてください。"));
+  }
+  // 一覧を作り直さず、選択表示だけ更新する（スクロール位置とフォーカスを保つ）
+  function select(id) {
+    state.id = id;
+    document.querySelectorAll(".item").forEach((b) => b.setAttribute("aria-current", b.dataset.id === id));
+    renderDetail();
+    $("detail").scrollTop = 0;
+  }
+  function renderDetail() {
+    const d = $("detail"), e = data.find((x) => x.id === state.id);
+    d.replaceChildren();
+    if (!e) return;
+    const acts = el("div", null, "acts");
+    const mark = (set, key, on, off) => toggle(set.has(e.id) ? on : off, set.has(e.id), () => {
+      set.has(e.id) ? set.delete(e.id) : set.add(e.id);
+      save(key, [...set]);
+      render();
+    });
+    acts.append(mark(fav, "fav", "★ お気に入り", "☆ お気に入り"), mark(done, "done", "✓ 学習済み", "学習済みにする"));
+    d.append(el("h2", e.title), el("div", `${e.titleEn} ・ ${e.genre} / ${e.category}`, "meta"), acts, el("p", e.summary));
+    const section = (title, items, tag, cls) => {
+      if (!items?.length) return;
+      const l = el(tag, null, cls);
+      l.append(...items.map((t) => el("li", t)));
+      d.append(el("h3", title), l);
+    };
+    if (e.prerequisites) d.append(el("h3", "使う場面・前提"), el("p", e.prerequisites));
+    section("確認の手順", e.usage, "ol");
+    if (e.examples?.length) {
+      d.append(el("h3", "操作例"));
+      for (const x of e.examples) {
+        const box = el("div", null, "ex"), row = el("div", null, "cmd"), pre = el("pre", fill(x.cmd)), b = el("button", "コピー");
+        pre.dataset.cmd = x.cmd;
+        b.type = "button";
+        b.setAttribute("aria-label", `コピー: ${x.label}`);
+        b.onclick = () => copy(pre.textContent);
+        row.append(pre, b);
+        box.append(el("div", x.label, "meta"), row);
+        d.append(box);
+      }
+    }
+    section("注意", e.cautions, "ul", "caution");
+    section("参照元", e.refs, "ul", "refs");
+    d.append(el("p", `更新日 ${e.updated}`, "meta"));
+  }
+  function render() { renderNav(); renderList(); renderDetail(); }
+
+  const setTheme = (t) => { document.documentElement.dataset.theme = t; };
+  setTheme(load("theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  $("theme").onclick = () => {
+    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    setTheme(t);
+    save("theme", t);
+  };
+
+  const refill = () => document.querySelectorAll("pre[data-cmd]").forEach((p) => { p.textContent = fill(p.dataset.cmd); });
+  if (cfg.enableTemplateVars) {
+    for (const v of cfg.vars) {
+      const l = el("label", `${v.label} <${v.key}>`), i = el("input");
+      i.autocomplete = "off";
+      i.spellcheck = false;
+      i.dataset.key = v.key;
+      i.oninput = () => { vars[v.key] = i.value.trim(); refill(); };
+      l.append(i);
+      $("varInputs").append(l);
+    }
+    $("varClear").onclick = () => {
+      document.querySelectorAll("#varInputs input").forEach((i) => { i.value = ""; vars[i.dataset.key] = ""; });
+      refill();
+    };
+  } else $("vars").hidden = true;
+
+  $("q").oninput = () => { renderList(); renderDetail(); };
+  document.addEventListener("keydown", (ev) => {
+    if (ev.isComposing) return;
+    if (ev.key === "/" && !ev.target.closest("input,textarea")) { ev.preventDefault(); $("q").focus(); $("q").select(); }
+  });
+  render();
+})();

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTF参照ツール</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>CTF参照ツール</h1>
+    <input id="q" type="search" placeholder="検索（ / キー）　例: sqli 認証" aria-label="検索" autocomplete="off" spellcheck="false">
+    <button id="theme" type="button">表示切替</button>
+  </div>
+  <nav id="genres" aria-label="ジャンル"></nav>
+  <details id="vars">
+    <summary>コマンドの変数を入力（保存されません）</summary>
+    <div id="varInputs"></div>
+    <button id="varClear" type="button">すべて消去</button>
+  </details>
+</header>
+<main>
+  <aside>
+    <div id="cats" role="group" aria-label="カテゴリ"></div>
+    <div id="progress"></div>
+  </aside>
+  <section id="list" aria-label="項目一覧"></section>
+  <article id="detail" aria-label="詳細" tabindex="-1"></article>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="data/web.js"></script>
+<script src="data/pentest.js"></script>
+<script src="data/forensics.js"></script>
+<script src="data/misc.js"></script>
+<script src="data/reversing.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
