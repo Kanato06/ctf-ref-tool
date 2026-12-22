@@ -9,9 +9,10 @@
     return n;
   };
 
-  // 保存するのはお気に入り・学習済み・表示テーマだけ。検索語と変数は保存しない
+  // お気に入り・学習済み・表示テーマを保存する。コマンドの変数は選択した場合だけ保存する
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem("ctfref." + k)) ?? d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem("ctfref." + k, JSON.stringify(v)); } catch { toast("保存できませんでした"); } };
+  const remove = (k) => { try { localStorage.removeItem("ctfref." + k); } catch { toast("保存データを削除できませんでした"); } };
   const fav = new Set(load("fav", [])), done = new Set(load("done", []));
 
   // 全角/半角、大文字/小文字、カタカナ/ひらがなの違いを吸収する
@@ -25,7 +26,9 @@
   }]));
 
   const vars = {};
-  const fill = (cmd) => cmd.replace(/\{\{(\w+)\}\}/g, (_, k) => (cfg.enableTemplateVars && vars[k]) || `<${k}>`);
+  const fill = (cmd) => cmd.replace(/\{\{(\w+)\}\}/g, (match, k) => (cfg.enableTemplateVars && vars[k]) || match);
+  const missingVars = (cmd) => [...new Set([...cmd.matchAll(/\{\{(\w+)\}\}/g)]
+    .map((m) => m[1]).filter((k) => cfg.vars.some((v) => v.key === k) && !vars[k]))];
   const state = { genre: "すべて", cat: null, id: null };
 
   let timer;
@@ -41,7 +44,8 @@
     t.value = text;
     document.body.append(t);
     t.select();
-    const ok = document.execCommand("copy");
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { /* 手動選択へ案内する */ }
     t.remove();
     toast(ok ? "コピーしました" : "コピーできません。手動で選択してください");
   }
@@ -92,6 +96,14 @@
   }
   // 一覧を作り直さず、選択表示だけ更新する（スクロール位置とフォーカスを保つ）
   function select(id) {
+    if (!results().some((e) => e.id === id)) {
+      state.genre = "すべて";
+      state.cat = null;
+      $("q").value = "";
+      state.id = id;
+      renderNav();
+      renderList();
+    }
     state.id = id;
     document.querySelectorAll(".item").forEach((b) => b.setAttribute("aria-current", b.dataset.id === id));
     renderDetail();
@@ -140,7 +152,23 @@
         pre.dataset.cmd = x.cmd;
         b.type = "button";
         b.setAttribute("aria-label", `コピー: ${x.label}`);
-        b.onclick = () => copy(pre.textContent);
+        b.onclick = () => {
+          const missing = cfg.enableTemplateVars ? missingVars(x.cmd) : [];
+          if (missing.length) {
+            $("vars").open = true;
+            $("varInputs").querySelector(`input[data-key="${missing[0]}"]`)?.focus();
+            toast(`コピー前に ${missing.map((k) => `<${k}>`).join("、")} を入力してください`);
+            return;
+          }
+          if (cfg.enableTemplateVars && x.cmd.includes("{{PORT}}") &&
+              (!/^\d+$/.test(vars.PORT) || Number(vars.PORT) < 1 || Number(vars.PORT) > 65535)) {
+            $("vars").open = true;
+            $("varInputs").querySelector('input[data-key="PORT"]')?.focus();
+            toast("単一ポートには1〜65535の数字を入力してください");
+            return;
+          }
+          copy(pre.textContent);
+        };
         row.append(pre, b);
         box.append(el("div", x.label, "meta"), row);
         d.append(box);
@@ -162,21 +190,34 @@
 
   const refill = () => document.querySelectorAll("pre[data-cmd]").forEach((p) => { p.textContent = fill(p.dataset.cmd); });
   if (cfg.enableTemplateVars) {
+    const loadedVars = load("vars", {}), savedVars = loadedVars && typeof loadedVars === "object" && !Array.isArray(loadedVars) ? loadedVars : {};
+    const remember = $("varRemember");
+    remember.checked = load("rememberVars", Object.keys(savedVars).length > 0);
+    if (remember.checked && typeof savedVars.PORT === "string" && savedVars.PORT.includes(",") && !savedVars.PORTS) {
+      savedVars.PORTS = savedVars.PORT;
+      delete savedVars.PORT;
+      save("vars", savedVars);
+    }
+    remember.onchange = () => {
+      save("rememberVars", remember.checked);
+      if (remember.checked) save("vars", vars);
+      else remove("vars");
+    };
     for (const v of cfg.vars) {
       const l = el("label", `${v.label} <${v.key}>`), i = el("input");
       i.autocomplete = "off";
       i.spellcheck = false;
       i.dataset.key = v.key;
       if (v.placeholder) i.placeholder = v.placeholder;
-      i.oninput = () => { vars[v.key] = v.key === "PORT" ? i.value.replace(/\s/g, "") : i.value.trim(); save("vars", vars); refill(); };
-      const saved = load("vars", {});
-      if (saved[v.key]) { i.value = saved[v.key]; vars[v.key] = saved[v.key]; }
+      i.oninput = () => { vars[v.key] = ["PORT", "PORTS"].includes(v.key) ? i.value.replace(/\s/g, "") : i.value.trim(); if (remember.checked) save("vars", vars); refill(); };
+      if (remember.checked && typeof savedVars[v.key] === "string") { i.value = savedVars[v.key]; vars[v.key] = savedVars[v.key]; }
       l.append(i);
       $("varInputs").append(l);
     }
     $("varClear").onclick = () => {
       document.querySelectorAll("#varInputs input").forEach((i) => { i.value = ""; vars[i.dataset.key] = ""; });
-      save("vars", {});
+      if (remember.checked) save("vars", {});
+      else remove("vars");
       refill();
     };
   } else $("vars").hidden = true;
