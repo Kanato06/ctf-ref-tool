@@ -22,7 +22,7 @@ window.CTF_DATA.push(
 {id:"misc-network",genre:"Misc",category:"ネットワーク",title:"ネットワーク情報の確認",titleEn:"Network information gathering",
  summary:"自分のIP、開いている接続、DNS解決の確認。CTF環境の把握に使う。",
  prerequisites:"CTF環境に接続した直後。",
- examples:[{label:"自分のIPとインターフェース",cmd:"ip -br a"},{label:"対象への経路と送信元IP",cmd:"ip route get {{IP}}"},{label:"DNS正引き",cmd:"nslookup {{IP}}"},{label:"開いている接続",cmd:"ss -tlnp"},{label:"特定ポートの待ち受け確認",cmd:"ss -tlnp | grep {{PORT}}"},{label:"外部IPの確認（ネットあれば）",cmd:"curl -s ifconfig.me"}],
+ examples:[{label:"自分のIPとインターフェース",cmd:"ip -br a"},{label:"対象への経路と送信元IP",cmd:"ip route get {{IP}}"},{label:"DNS逆引き（IP→ホスト名）",cmd:"nslookup {{IP}}"},{label:"開いている接続",cmd:"ss -tlnp"},{label:"特定ポートの待ち受け確認",cmd:"ss -tlnp | grep {{PORT}}"},{label:"外部IPの確認（ネットあれば）",cmd:"curl -s ifconfig.me"}],
  cautions:["ifconfig は非推奨、ip を使う","ss は netstat の後継"],
  refs:["man7: ip(8) https://man7.org/linux/man-pages/man8/ip.8.html"],tags:["ip","ss","dns","ネットワーク"],updated:"2026-12-22"},
 {id:"misc-hash",genre:"Misc",category:"ハッシュ",title:"ハッシュの計算と逆引き",titleEn:"Hash calculation and cracking",
