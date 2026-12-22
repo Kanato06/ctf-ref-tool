@@ -61,5 +61,12 @@ window.CTF_DATA.push(
  usage:["① unzip -l で内容と名前を確認", "② パスワードなしで展開を試す", "③ 暗号化されていればzip2johnで抽出し、辞書で試す", "④ 得たパスワードで展開し、中身をfileで確認"],
  examples:[{label:"中身の一覧",cmd:"unzip -l '{{FILE}}'"},{label:"展開（パスワードなし）",cmd:"unzip '{{FILE}}'"},{label:"johnで辞書攻撃",cmd:"zip2john '{{FILE}}' > hash.txt && john hash.txt --wordlist=/usr/share/wordlists/rockyou.txt"},{label:"fcrackzipで辞書攻撃",cmd:"fcrackzip -D -p /usr/share/wordlists/rockyou.txt -u '{{FILE}}'"},{label:"パスワード付きで展開",cmd:"unzip '{{FILE}}'"}],
  cautions:["既知平文攻撃は主に従来のZipCryptoが対象。AES暗号化には使えない", "zip2johnはJohn the Ripperに同梱", "unzip -P はパスワードがシェル履歴やプロセス一覧に残り得る。対話入力を優先する"],
- refs:["Info-ZIP https://infozip.sourceforge.net/"],tags:["zip","パスワード","john","fcrackzip"],updated:"2026-12-22"}
+ refs:["Info-ZIP https://infozip.sourceforge.net/"],tags:["zip","パスワード","john","fcrackzip"],updated:"2026-12-22"},
+{id:"for-audio",genre:"Forensics",category:"画像・ステガノ",title:"音声ファイルの解析",titleEn:"Audio steganography",
+ summary:"音声の波形や周波数、メタデータに隠れた情報を調べる。文字のスペクトログラム、モールス信号、DTMF（電話のプッシュ音）が手がかりになる。",
+ prerequisites:"WAV・MP3等の音声ファイルが渡されたとき。",
+ usage:["① fileとexiftoolで形式・メタデータを確認し、実際に聴く", "② Audacityやsoxでスペクトログラム（時間ごとの周波数分布）を確認", "③ WAV/AUならsteghideなど、形式に合う抽出方法を試す", "④ モールスやDTMFが疑われたら音の長さ・周波数を調べ、復号結果を確認"],
+ examples:[{label:"形式を確認",cmd:"file '{{FILE}}' && exiftool '{{FILE}}'"},{label:"soxでスペクトログラム画像を生成",cmd:"sox '{{FILE}}' -n spectrogram -o spectrogram.png"},{label:"Audacityで確認（GUI）",cmd:"# Audacityで開き、トラックメニューから「スペクトログラム」表示に切り替える"},{label:"steghide（WAV/AUのステガノ）",cmd:"steghide extract -sf '{{FILE}}' -p ''"},{label:"stringsで隠しテキスト",cmd:"strings -a '{{FILE}}' | grep -iE 'flag|ctf|key'"},{label:"埋め込みファイルの確認",cmd:"binwalk '{{FILE}}'"},{label:"モールス音声デコーダー（外部サイト）",cmd:"https://morsecode.world/international/decoder/audio-decoder-adaptive.html"}],
+ cautions:["steghideはWAV/AUに対応するがMP3には対応しない", "スペクトログラムは表示する周波数範囲や窓サイズで見え方が変わる", "DTMFは高低2つの周波数の組み合わせ。外部サイトへ音声を送る前に課題の条件を確認する"],
+ refs:["Audacity https://www.audacityteam.org/", "sonic-visualiser https://www.sonicvisualiser.org/"],tags:["音声", "スペクトログラム", "モールス", "steghide", "dtmf"],updated:"2026-12-23"}
 );
