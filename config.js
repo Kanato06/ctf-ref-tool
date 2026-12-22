@@ -10,7 +10,12 @@ window.CTF_CONFIG = {
     { key: "PORTS", label: "複数ポート（nmap用）", placeholder: "22,80,443" },
     { key: "URL", label: "URL", placeholder: "http://10.10.10.1" },
     { key: "FILE", label: "ファイル名", placeholder: "target.bin" },
-    { key: "WORDLIST", label: "単語リスト", placeholder: "/usr/share/wordlists/rockyou.txt" },
+    { key: "WORDLIST", label: "単語リスト", placeholder: "/usr/share/wordlists/rockyou.txt", presets: [
+      { label: "rockyou.txt（パスワード）", value: "/usr/share/wordlists/rockyou.txt" },
+      { label: "common.txt（ディレクトリ）", value: "/usr/share/wordlists/dirb/common.txt" },
+      { label: "medium（ディレクトリ大）", value: "/usr/share/wordlists/dirbuster/directory-list-2.3-medium.txt" },
+      { label: "subdomains-5000", value: "/usr/share/wordlists/seclists/Discovery/DNS/subdomains-top1million-5000.txt" }
+    ] },
     { key: "LHOST", label: "自分のIP", placeholder: "10.10.14.1" }
   ]
 };
