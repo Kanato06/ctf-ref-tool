@@ -61,5 +61,12 @@ window.CTF_DATA.push(
  usage:["① 中身の一覧を確認","② パスワードなしで展開を試みる","③ パスワード付きならjohnで辞書攻撃"],
  examples:[{label:"中身の一覧",cmd:"unzip -l '{{FILE}}'"},{label:"展開（パスワードなし）",cmd:"unzip '{{FILE}}'"},{label:"johnで辞書攻撃",cmd:"zip2john '{{FILE}}' > hash.txt && john hash.txt --wordlist=/usr/share/wordlists/rockyou.txt"},{label:"fcrackzipで辞書攻撃",cmd:"fcrackzip -D -p /usr/share/wordlists/rockyou.txt -u '{{FILE}}'"},{label:"パスワード付きで展開",cmd:"unzip -P 'CRACKED_PASS' '{{FILE}}'"}],
  cautions:["AES-256暗号化の場合、既知平文攻撃は使えない","zip2johnはJohn the Ripperに同梱"],
- refs:["Info-ZIP https://infozip.sourceforge.net/"],tags:["zip","パスワード","john","fcrackzip"],updated:"2026-12-22"}
+ refs:["Info-ZIP https://infozip.sourceforge.net/"],tags:["zip","パスワード","john","fcrackzip"],updated:"2026-12-22"},
+{id:"for-audio",genre:"Forensics",category:"画像・ステガノ",title:"音声ファイルの解析",titleEn:"Audio steganography",
+ summary:"音声ファイルにデータが隠されている場合がある。スペクトログラム（周波数の可視化）に文字が浮かぶパターンが定番。モールス信号やDTMF音も出る。",
+ prerequisites:"WAV・MP3等の音声ファイルが渡されたとき。",
+ usage:["① fileとstringsで基本確認","② スペクトログラムを確認（Audacity / sonic-visualiser / sox）","③ ステガノツール（steghide等）を試す","④ モールス信号やDTMF（電話のプッシュ音）が聞こえないか確認"],
+ examples:[{label:"soxでスペクトログラム画像を生成",cmd:"sox '{{FILE}}' -n spectrogram -o spectrogram.png"},{label:"Audacityで確認（GUI）",cmd:"# Audacity → ファイルを開く → 解析 → スペクトログラム表示"},{label:"steghide（WAVのステガノ）",cmd:"steghide extract -sf '{{FILE}}' -p ''"},{label:"stringsで隠しテキスト",cmd:"strings -a '{{FILE}}' | grep -iE 'flag|ctf|key'"},{label:"exiftoolでメタデータ",cmd:"exiftool '{{FILE}}'"},{label:"Morse code decoder（ブラウザ）",cmd:"https://morsecode.world/international/decoder/audio-decoder-adaptive.html"}],
+ cautions:["スペクトログラムはAudacityで「スペクトログラム」表示に切り替えると見える","DTMF音はダイヤルトーンデコーダーで数字に変換できる","ファイルの末尾に別のファイルが結合されていることもある → binwalkで確認"],
+ refs:["Audacity https://www.audacityteam.org/","sonic-visualiser https://www.sonicvisualiser.org/"],tags:["音声","スペクトログラム","モールス","steghide","dtmf"],updated:"2026-12-23"}
 );
