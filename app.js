@@ -151,12 +151,15 @@
       i.autocomplete = "off";
       i.spellcheck = false;
       i.dataset.key = v.key;
-      i.oninput = () => { vars[v.key] = v.key === "PORT" ? i.value.replace(/\s/g, "") : i.value.trim(); refill(); };
+      i.oninput = () => { vars[v.key] = v.key === "PORT" ? i.value.replace(/\s/g, "") : i.value.trim(); save("vars", vars); refill(); };
+      const saved = load("vars", {});
+      if (saved[v.key]) { i.value = saved[v.key]; vars[v.key] = saved[v.key]; }
       l.append(i);
       $("varInputs").append(l);
     }
     $("varClear").onclick = () => {
       document.querySelectorAll("#varInputs input").forEach((i) => { i.value = ""; vars[i.dataset.key] = ""; });
+      save("vars", {});
       refill();
     };
   } else $("vars").hidden = true;
