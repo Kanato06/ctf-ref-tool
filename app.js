@@ -31,6 +31,22 @@
     .map((m) => m[1]).filter((k) => cfg.vars.some((v) => v.key === k) && !vars[k]))];
   const state = { genre: "すべて", cat: null, id: null };
 
+  // 調査・記録の読み方を扱う項目の中で、手順の参照先、カテゴリ、タグを照合する。
+  const analysisIds = new Set([
+    "for-first-look", "for-magic", "for-image", "for-pcap", "for-windows-log", "for-memory",
+    "for-disk", "for-linux-log", "for-timeline", "for-audio", "misc-encoding", "misc-cli"
+  ]);
+  const analysis = data.filter((e) => analysisIds.has(e.id));
+  function relatedEntries(e) {
+    if (!analysisIds.has(e.id)) return [];
+    const mentions = (a, b) => a.usage.some((step) => step.includes("[[" + b.id + "|"));
+    const score = (other) => (mentions(e, other) ? 4 : 0) + (mentions(other, e) ? 2 : 0)
+      + (e.genre === other.genre && e.category === other.category ? 3 : 0)
+      + other.tags.filter((tag) => e.tags.includes(tag)).length;
+    return analysis.filter((other) => other !== e && score(other) > 0)
+      .sort((a, b) => score(b) - score(a)).slice(0, 3);
+  }
+
   let timer;
   function toast(msg) {
     $("toast").textContent = msg;
@@ -81,7 +97,9 @@
   function renderList() {
     const hits = results();
     if (!hits.some((e) => e.id === state.id)) state.id = hits[0]?.id ?? null;
-    $("list").replaceChildren(el("div", `${hits.length}件`, "count"), ...hits.map((e) => {
+    const count = el("div", `${hits.length}件`, "count");
+    if (hits.length > 1) count.append(el("span", "J 次へ　K 前へ", "shortcuts"));
+    $("list").replaceChildren(count, ...hits.map((e) => {
       const b = el("button", null, "item");
       b.type = "button";
       b.dataset.id = e.id;
@@ -93,6 +111,13 @@
     }));
     if (!hits.length) $("list").append(el("p", state.genre === "★" && !fav.size
       ? "項目の「お気に入り」を押すと、ここに並びます。" : "見つかりません。語を減らすか、ジャンルを「すべて」にしてください。"));
+  }
+  function revealSelection() {
+    const list = $("list"), current = list.querySelector('[aria-current="true"]');
+    if (!current) return;
+    const row = current.getBoundingClientRect(), bounds = list.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop += row.top - bounds.top - 4;
+    else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom + 4;
   }
   // 一覧を作り直さず、選択表示だけ更新する（スクロール位置とフォーカスを保つ）
   function select(id) {
@@ -106,6 +131,7 @@
     }
     state.id = id;
     document.querySelectorAll(".item").forEach((b) => b.setAttribute("aria-current", b.dataset.id === id));
+    revealSelection();
     renderDetail();
     $("detail").scrollTop = 0;
   }
@@ -131,7 +157,12 @@
           const [id, label] = parts[i].includes("|") ? parts[i].split("|", 2) : [parts[i], parts[i]];
           const a = el("a", label, "ref-link");
           a.href = "#";
-          a.onclick = (ev) => { ev.preventDefault(); select(id); };
+          a.onclick = (ev) => {
+            ev.preventDefault();
+            select(id);
+            $("detail").focus({ preventScroll: true });
+            $("detail").scrollIntoView({ block: "start" });
+          };
           span.append(a);
         }
       }
@@ -141,10 +172,10 @@
       if (!items?.length) return;
       const l = el(tag, null, cls);
       l.append(...items.map((t) => { const li = el("li"); li.append(linkify(t)); return li; }));
-      d.append(el("h3", title), l);
+      d.append(el("h3", title, cls === "related" ? "related-title" : ""), l);
     };
     if (e.prerequisites) d.append(el("h3", "使う場面・前提"), el("p", e.prerequisites));
-    section("確認の手順", e.usage, "ol");
+    section("確認の手順", e.usage, "ol", e.usage.every((s) => /^[①-⑳]/.test(s)) ? "numbered" : "");
     if (e.examples?.length) {
       d.append(el("h3", "操作例"));
       for (const x of e.examples) {
@@ -177,9 +208,10 @@
     }
     section("注意", e.cautions, "ul", "caution");
     section("参照元", e.refs, "ul", "refs");
+    section("関連エントリ", relatedEntries(e).map((x) => `[[${x.id}|${x.title}]]`), "ul", "related");
     d.append(el("p", `更新日 ${e.updated}`, "meta"));
   }
-  function render() { renderNav(); renderList(); renderDetail(); }
+  function render() { renderNav(); renderList(); revealSelection(); renderDetail(); }
 
   const setTheme = (t) => { document.documentElement.dataset.theme = t; };
   setTheme(load("theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
@@ -248,10 +280,19 @@
     };
   } else $("vars").hidden = true;
 
-  $("q").oninput = () => { renderList(); renderDetail(); };
+  $("q").oninput = () => { renderList(); revealSelection(); renderDetail(); $("detail").scrollTop = 0; };
   document.addEventListener("keydown", (ev) => {
-    if (ev.isComposing) return;
-    if (ev.key === "/" && !ev.target.closest("input,textarea,select")) { ev.preventDefault(); $("q").focus(); $("q").select(); }
+    if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || ev.ctrlKey || ev.metaKey || ev.altKey ||
+        ev.target.isContentEditable || ev.target.closest?.("input,textarea,select")) return;
+    if (ev.key === "/") { ev.preventDefault(); $("q").focus(); $("q").select(); return; }
+    const key = ev.key.toLowerCase();
+    if (key !== "j" && key !== "k") return;
+    const current = $("list").querySelector('[aria-current="true"]');
+    const next = key === "j" ? current?.nextElementSibling : current?.previousElementSibling;
+    if (!next?.classList.contains("item")) return;
+    ev.preventDefault();
+    select(next.dataset.id);
+    next.focus({ preventScroll: true });
   });
   render();
 })();

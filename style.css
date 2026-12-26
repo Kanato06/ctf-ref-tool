@@ -2,14 +2,14 @@
 :root{
   color-scheme:light;
   --bg:#f5f5f7;--panel:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#d2d2d7;
-  --accent:#0071e3;--on:#fff;--soft:#e8f0fe;--code:#f5f5f7;--warn:#bf4800;
+  --accent:#0066cc;--on:#fff;--soft:#e8f0fe;--code:#f5f5f7;--warn:#a63e00;
   --radius:12px;--radius-sm:8px;
   --space-xs:4px;--space-sm:8px;--space-md:16px;--space-lg:24px;--space-xl:32px;--space-2xl:48px
 }
 :root[data-theme=dark]{
   color-scheme:dark;
   --bg:#1d1d1f;--panel:#2d2d2f;--text:#f5f5f7;--sub:#a1a1a6;--line:#424245;
-  --accent:#2997ff;--on:#1d1d1f;--soft:#1c3049;--code:#1d1d1f;--warn:#ff9f0a
+  --accent:#64b5ff;--on:#1d1d1f;--soft:#1c3049;--code:#1d1d1f;--warn:#ffb65e
 }
 
 /* === Reset === */
@@ -56,31 +56,41 @@ aside,#list{border-right:1px solid var(--line)}
 #progress div{display:flex;justify-content:space-between}
 
 /* === List Items === */
-.count{font-size:12px;color:var(--sub);margin-bottom:var(--space-sm);font-weight:500}
+.count{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:var(--space-sm);font-weight:500}
+.shortcuts{font-variant-numeric:tabular-nums}
+@media(hover:none){.shortcuts{display:none}}
 .item{display:block;width:100%;text-align:left;margin-bottom:var(--space-sm);padding:10px 14px;border-radius:var(--radius);transition:all .15s ease}
 .item[aria-current=true]{border-color:var(--accent);background:var(--soft)}
 .item b{display:block;line-height:1.5;font-size:14px}
 .item small{color:var(--sub);font-size:12px}
 
 /* === Detail Panel === */
-#detail{padding:var(--space-xl) var(--space-xl);background:var(--panel);outline:none}
+#detail{padding:var(--space-xl);background:var(--panel);overflow-wrap:anywhere}
+#detail:focus-visible{outline-offset:-3px}
 #detail>*{max-width:780px}
 #detail h2{margin:0;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-0.02em}
 #detail h3{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin:var(--space-lg) 0 var(--space-sm);color:var(--accent)}
 #detail p{margin:var(--space-xs) 0;line-height:1.7}
 #detail ul,#detail ol{margin:var(--space-sm) 0;padding-left:1.5em;line-height:1.7}
+#detail .numbered{padding-left:0;list-style:none}
+.numbered li{padding-left:1.4em;text-indent:-1.4em}
+#detail li+li{margin-top:var(--space-sm)}
+#detail .related-title{border-top:1px solid var(--line);padding-top:var(--space-md)}
+#detail .related{display:flex;flex-wrap:wrap;gap:var(--space-sm);list-style:none;padding:0}
+#detail .related li{margin:0}
+.related .ref-link{display:block;background:var(--soft);padding:8px 12px;border-radius:var(--radius-sm);font-size:14px}
 
 /* === Meta & Actions === */
 .meta{color:var(--sub);font-size:13px}
-.acts{display:flex;gap:var(--space-sm);margin:var(--space-md) 0}
+.acts{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin:var(--space-md) 0}
 
 /* === Cautions & Notes === */
 .caution{color:var(--warn)}
 .ex-note{font-size:12px;color:var(--warn);margin:var(--space-xs) 0 var(--space-sm);padding-left:var(--space-xs)}
 
 /* === Links === */
-.ref-link{color:var(--accent);text-decoration:none;font-weight:500}
-.ref-link:hover{text-decoration:underline}
+.ref-link{color:var(--accent);text-underline-offset:3px;font-weight:500}
+.ref-link:hover{text-decoration-thickness:2px}
 
 /* === Code Examples === */
 .ex{margin:var(--space-sm) 0 var(--space-md)}
@@ -112,9 +122,33 @@ pre{flex:1;min-width:0;margin:0;background:var(--code);border:1px solid var(--li
   body{height:auto}
   main{display:block}
   #list{max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}
+  #cats{padding:var(--space-xs)}
+  nav{flex-wrap:nowrap;overflow-x:auto;padding:var(--space-xs)}
+  nav button{flex:none}
+  button,.cmd button,.related .ref-link{min-height:44px}
+  #varInputs input,#q{font-size:16px}
   .bar{flex-wrap:wrap}
   #q{flex-basis:100%;order:3}
   #varInputs input{width:8em}
   .preset-select{width:5.5rem}
   #detail{padding:var(--space-md)}
+  .cmd{flex-direction:column;align-items:stretch}
+  .cmd button{align-self:flex-end}
+}
+
+/* === 選択中の項目だけを印刷 === */
+@media print{
+  :root,:root[data-theme=dark]{
+    color-scheme:light;--bg:#fff;--panel:#fff;--text:#000;--sub:#333;
+    --accent:#000;--warn:#000;--code:#fff;--line:#aaa
+  }
+  header,aside,#list,#toast,.acts,.cmd button,#detail .related,.related-title{display:none}
+  body,main,#detail,.cmd{display:block;height:auto;overflow:visible}
+  body{font-size:10.5pt}
+  #detail{padding:0;outline:none}
+  #detail>*{max-width:none}
+  #detail h2,#detail h3{break-after:avoid}
+  #detail li,.ex{break-inside:avoid}
+  pre{font-size:9pt;white-space:pre-wrap}
+  .ref-link{text-decoration:none}
 }
