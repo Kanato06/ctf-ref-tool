@@ -125,3 +125,31 @@ window.CTF_DATA.push(
  cautions:["PHPの__wakeupと__unserializeは復元時に呼ばれ得る。__destructは破棄時、__toStringは文字列化時に呼ばれる", "pickleは復元時に任意コード実行が起き得る。例はペイロードを生成するだけで、生成側で復元しない", "ysoserialは対象に利用可能なガジェット用クラスが必要。Javaの版やライブラリ構成で動作が変わる", "Base64らしい値だけでは危険な復元処理があるとは判断できない"],
  refs:["PortSwigger: Deserialization https://portswigger.net/web-security/deserialization", "ysoserial https://github.com/frohoff/ysoserial"],tags:["デシリアライゼーション", "pickle", "unserialize", "php", "java"],updated:"2026-12-23"}
 );
+
+// 手元に保存した記録だけを扱う早見表
+window.CTF_DATA.push(
+{id:"web-log-status",genre:"Web",category:"ログと保護",title:"アクセスログのHTTPステータス集計",titleEn:"HTTP status counts",quickReference:true,
+ summary:"Apache の標準形式で、応答コード別の件数だけを表示。URL や利用者情報は出力しない。",
+ prerequisites:"FILE に匿名化済みの Common / Combined 形式のコピーを指定。1行が1リクエストの記録を使う。",
+ usage:[
+  "① 「200 12」は 200 が12件。2xx は成功、3xx はリダイレクトなど。処理の完了はアプリ側の記録と照合する。",
+  "② 4xx が多ければ利用者向けのエラー表示と認可の記録を確認。5xx が多ければ障害記録と[[for-timeline|時刻を照合]]する。",
+  "③ 「形式不明」が出たらその行を集計から分ける。JSON なら[[web-log-minimize|ログの匿名化]]へ。何も出なければ対象期間とファイルの行数を確認する。"
+ ],
+ examples:[{label:"応答コード別の件数（順不同）",cmd:"awk -F'\"' '{s=$3; if ($1 ~ /\\] $/ && s ~ /^ [1-5][0-9][0-9] /) n[substr(s,2,3)]++; else n[\"形式不明\"]++} END {for (k in n) print k,n[k]}' < '{{FILE}}'",note:"出力例　200 12 ／ 404 2 ／ 形式不明 1。独自のログ形式には対応しない。"}],
+ cautions:["ステータスだけで不正アクセスや原因を断定しない。"],
+ refs:["Apache Log Files https://httpd.apache.org/docs/2.4/logs.html","RFC 9110 §15 https://www.rfc-editor.org/rfc/rfc9110.html#section-15"],
+ tags:["HTTP","ステータス","アクセスログ","集計","Apache","4xx","5xx","CLF"],updated:"2026-12-26"},
+{id:"web-log-minimize",genre:"Web",category:"ログと保護",title:"JSONログの匿名化と共有前の確認",titleEn:"Minimizing JSON log output",quickReference:true,
+ summary:"1行1オブジェクトの JSON ログから、HTTP ステータスのクラス別件数だけを出す。元の行や識別子は表示しない。",
+ prerequisites:"FILE に UTF-8 の JSON Lines 形式の作業用コピーを指定。Python 3 を使う。",
+ usage:[
+  "① {\"status\":403} は 4xx に1件加算される。集計対象は整数の status が 100〜599 の行だけ。",
+  "② 「対象外」があれば、キー名・値の型・JSON の形式を仕様書と照合する。Apache の通常のテキストログなら[[web-log-status|応答コード集計]]へ。",
+  "③ 元の行数と合計が合えば、共有に必要な件数だけを残す。差があれば途中の読み取りエラーや期間の違いを確認してから再集計する。"
+ ],
+ examples:[{label:"件数だけを表示（空行・不正な JSON は対象外）",cmd:"python3 -c 'import sys,json,collections\ncounts=collections.Counter()\nfor line in sys.stdin.buffer:\n    try: row=json.loads(line.decode(\"utf-8\"))\n    except ValueError: row=None\n    s=row.get(\"status\") if isinstance(row,dict) else None\n    counts[str(s//100)+\"xx\" if type(s) is int and 100<=s<=599 else \"対象外\"]+=1\nprint(dict(counts), \"合計\", sum(counts.values()))' < '{{FILE}}'"}],
+ cautions:["原本は非公開で保管する。少数の集計結果から個人が推測できる場合は共有範囲を絞る。"],
+ refs:["OWASP Logging Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude"],
+ tags:["JSONL","JSON Lines","ログ","匿名化","マスキング","個人情報","集計"],updated:"2026-12-26"}
+);
