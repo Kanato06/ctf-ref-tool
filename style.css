@@ -75,6 +75,7 @@ aside,#list{border-right:1px solid var(--line)}
 #detail .numbered{padding-left:0;list-style:none}
 .numbered li{padding-left:1.4em;text-indent:-1.4em}
 #detail li+li{margin-top:var(--space-sm)}
+.defense{border-left:3px solid var(--accent);padding:var(--space-sm) var(--space-md);background:var(--soft)}
 #detail .related-title{border-top:1px solid var(--line);padding-top:var(--space-md)}
 #detail .related{display:flex;flex-wrap:wrap;gap:var(--space-sm);list-style:none;padding:0}
 #detail .related li{margin:0}
@@ -151,4 +152,5 @@ pre{flex:1;min-width:0;margin:0;background:var(--code);border:1px solid var(--li
   #detail li,.ex{break-inside:avoid}
   pre{font-size:9pt;white-space:pre-wrap}
   .ref-link{text-decoration:none}
+  .defense{background:none}
 }

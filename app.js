@@ -19,14 +19,18 @@
   const norm = (s) => s.normalize("NFKC").toLowerCase()
     .replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
   const index = new Map(data.map((e) => [e.id, {
-    title: norm([e.title, e.titleEn, ...(e.tags || [])].join(" ")),
+    title: norm([e.title, e.titleEn, ...(e.tags || []), e.quickReference ? "早見表" : ""].join(" ")),
     all: norm([e.genre, e.category, e.title, e.titleEn, ...(e.tags || []), e.summary, e.prerequisites || "",
-      ...(e.usage || []), ...(e.cautions || []),
-      ...(e.examples || []).flatMap((x) => [x.label, x.cmd])].join(" "))
+      ...(e.usage || []), ...(e.cautions || []), e.quickReference ? "早見表" : "",
+      ...(e.examples || []).flatMap((x) => [x.label, x.cmd, e.quickReference ? x.note : ""])].join(" "))
   }]));
 
   const vars = {};
-  const fill = (cmd) => cmd.replace(/\{\{(\w+)\}\}/g, (match, k) => (cfg.enableTemplateVars && vars[k]) || match);
+  const fill = (cmd, quickReference) => cmd.replace(/\{\{(\w+)\}\}/g, (match, k) => {
+    if (!cfg.enableTemplateVars || !vars[k]) return match;
+    // 早見表の FILE はシェルの単一引用符の中に挿入する。
+    return quickReference && k === "FILE" ? vars[k].replaceAll("'", "'\\''") : vars[k];
+  });
   const missingVars = (cmd) => [...new Set([...cmd.matchAll(/\{\{(\w+)\}\}/g)]
     .map((m) => m[1]).filter((k) => cfg.vars.some((v) => v.key === k) && !vars[k]))];
   const state = { genre: "すべて", cat: null, id: null };
@@ -34,7 +38,8 @@
   // 調査・記録の読み方を扱う項目の中で、手順の参照先、カテゴリ、タグを照合する。
   const analysisIds = new Set([
     "for-first-look", "for-magic", "for-image", "for-pcap", "for-windows-log", "for-memory",
-    "for-disk", "for-linux-log", "for-timeline", "for-audio", "misc-encoding", "misc-cli"
+    "for-disk", "for-linux-log", "for-timeline", "for-audio", "misc-encoding", "misc-cli",
+    ...data.filter((e) => e.quickReference).map((e) => e.id)
   ]);
   const analysis = data.filter((e) => analysisIds.has(e.id));
   function relatedEntries(e) {
@@ -174,12 +179,18 @@
       l.append(...items.map((t) => { const li = el("li"); li.append(linkify(t)); return li; }));
       d.append(el("h3", title, cls === "related" ? "related-title" : ""), l);
     };
-    if (e.prerequisites) d.append(el("h3", "使う場面・前提"), el("p", e.prerequisites));
-    section("確認の手順", e.usage, "ol", e.usage.every((s) => /^[①-⑳]/.test(s)) ? "numbered" : "");
+    const steps = () => section(e.quickReference ? "結果の読み方・次の確認" : "確認の手順",
+      e.usage, "ol", e.usage.every((s) => /^[①-⑳]/.test(s)) ? "numbered" : "");
+    if (e.quickReference) {
+      d.append(el("p", e.prerequisites, "meta"));
+    } else {
+      if (e.prerequisites) d.append(el("h3", "使う場面・前提"), el("p", e.prerequisites));
+      steps();
+    }
     if (e.examples?.length) {
       d.append(el("h3", "操作例"));
       for (const x of e.examples) {
-        const box = el("div", null, "ex"), row = el("div", null, "cmd"), pre = el("pre", fill(x.cmd)), b = el("button", "コピー");
+        const box = el("div", null, "ex"), row = el("div", null, "cmd"), pre = el("pre", fill(x.cmd, e.quickReference)), b = el("button", "コピー");
         pre.dataset.cmd = x.cmd;
         b.type = "button";
         b.setAttribute("aria-label", `コピー: ${x.label}`);
@@ -206,6 +217,12 @@
         d.append(box);
       }
     }
+    if (e.quickReference) steps();
+    if (e.defense) {
+      const note = el("p", null, "defense");
+      note.append(linkify(e.defense));
+      d.append(el("h3", "防御・保全の判断"), note);
+    }
     section("注意", e.cautions, "ul", "caution");
     section("参照元", e.refs, "ul", "refs");
     section("関連エントリ", relatedEntries(e).map((x) => `[[${x.id}|${x.title}]]`), "ul", "related");
@@ -221,7 +238,10 @@
     save("theme", t);
   };
 
-  const refill = () => document.querySelectorAll("pre[data-cmd]").forEach((p) => { p.textContent = fill(p.dataset.cmd); });
+  const refill = () => {
+    const current = data.find((e) => e.id === state.id);
+    document.querySelectorAll("pre[data-cmd]").forEach((p) => { p.textContent = fill(p.dataset.cmd, current?.quickReference); });
+  };
   if (cfg.enableTemplateVars) {
     const loadedVars = load("vars", {}), savedVars = loadedVars && typeof loadedVars === "object" && !Array.isArray(loadedVars) ? loadedVars : {};
     const remember = $("varRemember");
