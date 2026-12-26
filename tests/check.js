@@ -9,6 +9,12 @@
     ids.add(e.id);
     if (!cfg.genres.includes(e.genre)) bad(`不明なジャンル ${e.genre}`);
     if (!Array.isArray(e.usage) || !e.usage.length) bad("usage がない");
+    if (e.defense != null && (typeof e.defense !== "string" || !/\[\[[\w-]+\|[^\]]+\]\]/.test(e.defense))) bad("防御・保全の確認先がない");
+    if (e.quickReference) {
+      if (!e.prerequisites?.trim()) bad("早見表の前提がない");
+      if (!e.usage?.every((s, i) => s.startsWith(String.fromCodePoint(0x2460 + i)))) bad("早見表の手順番号が不正");
+      if (!e.usage?.some((s) => s.includes("[["))) bad("早見表の確認先がない");
+    }
     if (!Array.isArray(e.examples) || !e.examples.length) bad("examples がない");
     for (const x of e.examples || []) {
       if (!x.label || typeof x.cmd !== "string" || !x.cmd.trim()) { bad("不完全な操作例"); continue; }
@@ -16,7 +22,7 @@
     }
   }
   for (const e of data) {
-    const text = JSON.stringify([e.summary, e.prerequisites, e.usage, e.cautions]);
+    const text = JSON.stringify([e.summary, e.prerequisites, e.usage, e.cautions, e.defense]);
     for (const m of text.matchAll(/\[\[([^|\]]+)\|[^\]]+\]\]/g)) if (!ids.has(m[1])) errors.push(`${e.id}: 存在しないリンク先 ${m[1]}`);
   }
   const counts = cfg.genres.map((g) => { const n = data.filter((e) => e.genre === g).length; if (!n) errors.push(`${g}: 0件（ファイルの書式エラーの可能性）`); return `${g}: ${n}`; });
