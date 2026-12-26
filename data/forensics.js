@@ -53,7 +53,7 @@ window.CTF_DATA.push(
   "① EVTX の記録元ホスト、ログの種類、記録期間、表示時刻のタイムゾーンを確認する。",
   "② Security の 4625 はログオン失敗、4624 は成功。同じ利用者・接続元で続いていれば、ログオン種別と時刻を照合する。入力ミスでも同じ並びになる。",
   "③ 同じホストで 4624 の新しいログオン ID と 4688 の作成者のログオン ID を照合する。対応する記録がなければ、監査設定とログの保存期間を確認する。",
-  "④ System の 7045（サービス追加）や Security の 1102（監査ログ消去）があれば、保守記録と突き合わせる。理由が分からない操作は要確認として記録する。"
+  "④ System の 7045（サービス追加）や Security の 1102（監査ログ消去）があれば、保守記録と突き合わせる。理由が分からない操作は要確認として[[for-timeline|タイムライン]]に残す。"
  ],
  examples:[{label:"ログオン失敗一覧",cmd:"Get-WinEvent -FilterHashtable @{Path='{{FILE}}'; Id=4625} | Format-List TimeCreated,Message"},{label:"ログオン成功一覧",cmd:"Get-WinEvent -FilterHashtable @{Path='{{FILE}}'; Id=4624} | Format-List TimeCreated,Message"},{label:"プロセス生成",cmd:"Get-WinEvent -FilterHashtable @{Path='{{FILE}}'; Id=4688} | Format-List TimeCreated,Message"}],
  cautions:["Windowsイベントの時刻は内部ではUTCで保持されるが、Get-WinEventの表示は通常ローカル時刻。分析時はタイムゾーンを揃える", "4688のコマンドラインは監査設定が有効な場合に記録される", "7045は通常Systemログ、4624・4625・4688・1102は通常Securityログにある"],
@@ -77,7 +77,7 @@ window.CTF_DATA.push(
   "① mmls の一覧で対象パーティションの Start と単位を記録する。パーティション表が読めなければ、ファイルシステム単体のイメージか確認する。",
   "② Start の値を -o に指定して fls の一覧を見る。種別の後に * が付く項目は削除済み。目的のファイルがなければ別のパーティションも確認する。",
   "③ 対象行のメタデータ番号を icat に渡し、未使用のファイル名で作業先に書き出す。[[for-first-look|形式とハッシュ]]を確認し、空や破損の場合は復元済みと扱わない。",
-  "④ 更新時刻とアクセス時刻を区別し、前後のログと照合する。"
+  "④ 更新時刻とアクセス時刻を区別し、[[for-timeline|タイムライン分析]]で前後のログと照合する。"
  ],
  examples:[{label:"① パーティション確認",cmd:"mmls '{{FILE}}'"},{label:"② ファイル一覧",cmd:"fls -r -o OFFSET '{{FILE}}'"},{label:"② 削除ファイルだけ",cmd:"fls -r -d -o OFFSET '{{FILE}}'"},{label:"③ ファイル取り出し（inode指定）",cmd:"icat -o OFFSET '{{FILE}}' INODE > recovered_file"},{label:"タイムライン作成",cmd:"fls -r -m '/' -o OFFSET '{{FILE}}' > body.txt && mactime -d -b body.txt > timeline.csv"}],
  cautions:["-o に指定するOFFSETはmmlsのStart値（セクター数）。通常は512を掛けない", "セクターサイズが通常と異なる場合はmmlsの単位を確認する", "抽出ファイルはfileで形式を確認する"],
@@ -89,11 +89,28 @@ window.CTF_DATA.push(
   "① 調査用コピーの記録期間と時刻の基準を確認する。auth.log や secure に対象期間がなければ、ローテーション済みのログやジャーナルの記録範囲を調べる。",
   "② Failed password は認証失敗、Accepted は認証成功。同じ接続元と利用者の記録を時刻順に並べ、失敗の回数だけで不正アクセスと決めつけない。",
   "③ sudo の実行者・実行先ユーザー・COMMAND を確認し、同じ時間帯の保守記録と比較する。実行結果は別の記録で確かめる。",
-  "④ wtmp のログイン期間と照合する。シェル履歴に時刻がない場合は、個々の操作を特定のセッションに結び付けず、時刻不明と記録する。"
+  "④ wtmp のログイン期間と照合する。シェル履歴に時刻がない場合は、個々の操作を特定のセッションに結び付けず、[[for-timeline|タイムライン]]に時刻不明と記録する。"
  ],
  examples:[{label:"SSH成功ログイン",cmd:"grep 'Accepted' '{{FILE}}'"},{label:"SSH認証失敗の接続元別件数",cmd:"grep 'Failed password' '{{FILE}}' | sed -n 's/.* from \\([^ ]*\\) port .*/\\1/p' | sort | uniq -c | sort -nr"},{label:"sudo実行記録",cmd:"grep 'sudo:' '{{FILE}}' | grep 'COMMAND'"},{label:"cron実行記録",cmd:"grep 'CRON' '{{FILE}}'"},{label:"ログイン履歴",cmd:"last -f '{{FILE}}'"},{label:"bash_history",cmd:"cat '{{FILE}}'"}],
  cautions:["Debian系はauth.log、RHEL系はsecureが一般的。systemd-journaldのみの場合もある", "journalctl -u sshd はサービス名が sshd の環境で使う", "シェル履歴は未保存や削除の場合があり、実行履歴の完全な記録とは限らない"],
  refs:["syslog(3) https://man7.org/linux/man-pages/man3/syslog.3.html"],tags:["auth.log","syslog","wtmp","ssh","ログイン"],updated:"2026-12-26"},
+{id:"for-timeline",genre:"Forensics",category:"ログ",title:"複数の記録を照合するタイムライン分析",titleEn:"Forensic timeline analysis",
+ summary:"別々の機器が記録した出来事を同じ時間軸に並べる。元の時刻と出典を残し、確認できた事実と推測を分ける。",
+ prerequisites:"ログイン記録とファイル更新など、複数の資料から出来事の順序を確かめたいとき。",
+ usage:[
+  "① [[for-first-look|原本のハッシュを記録]]してコピーで作業する。ファイル名、行番号またはイベントのレコード番号、ホスト、元の時刻と時差、出来事を控える。",
+  "② 時差が分かる記録は UTC にそろえる。日本時間の 12月26日 00時05分は UTC で前日の 12月25日 15時05分。年や時差が不明なら、設定を確認できるまで別表に残す。",
+  "③ UTC 時刻を先頭にして古い順に並べる。同じ秒に複数の記録があれば、より細かい時刻や同一ログ内の記録順を確認し、順序が分からなければ同時刻として扱う。",
+  "④ [[for-windows-log|Windows]] や [[for-linux-log|Linux]] のログと[[for-disk|ディスク上の記録]]を比較する。ログオンの2分後にファイルが更新されても、利用者と対象ファイルを結ぶ記録がなければ更新者は未確定とする。",
+  "⑤ 共通の出来事が毎回同じ幅でずれる場合は、機器の時計と時差設定を確認する。補正した場合は元の値、補正量、根拠を残す。記録が途切れた区間は未確認と明記する。"
+ ],
+ examples:[
+  {label:"日付をまたぐ時刻を UTC に変換（Python 3.7 以降）",cmd:"python3 -c \"from datetime import datetime, timezone; print(datetime.fromisoformat('2026-12-26T00:05:00+09:00').astimezone(timezone.utc).isoformat())\"",note:"2026-12-25T15:05:00+00:00 と出れば、元の時刻と同じ瞬間を UTC で表している。"},
+  {label:"UTC に統一した作業表を時刻順に表示",cmd:"LC_ALL=C sort -s -k1,1 '{{FILE}}'",note:"見出しのない空白またはタブ区切りの表を使う。先頭列は 2026-12-25T15:05:00Z のように時差表記と小数秒の桁数をそろえる。同時刻の行は入力順を保つ。"}
+ ],
+ cautions:["時刻の近さだけで因果関係を断定しない。","コピー先の作成時刻と原本の更新時刻を混同しない。"],
+ refs:["RFC 3339 §5.1 https://www.rfc-editor.org/rfc/rfc3339.html#section-5.1","Python datetime https://docs.python.org/ja/3/library/datetime.html#datetime.datetime.fromisoformat"],
+ tags:["タイムライン","時系列","時差","タイムゾーン","UTC","イベントログ","auth.log","mactime"],updated:"2026-12-26"},
 {id:"for-zip",genre:"Forensics",category:"ファイル形式",title:"ZIPの調査とパスワード解析",titleEn:"ZIP file forensics",
  summary:"パスワード付きZIPはjohn/fcrackzipで辞書攻撃。既知平文攻撃（pkcrack）が使えることもある。",
  prerequisites:"ZIPファイルが渡されたとき。",
